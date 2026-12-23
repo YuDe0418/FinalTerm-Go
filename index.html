@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1142942 FinalTerm ｜ 九路圍棋</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;width:min(94%,1000px);background:#f5f3ea;color:#233d34;font:16px/1.65 system-ui,sans-serif}
+header,nav,section,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding:20px 0;border-bottom:1px solid #cccec1}
+strong{font: bold 24px Georgia;letter-spacing:2px}
+em{display:inline-block;background:#ae492d;color:white;padding:5px 7px;font:18px serif;border-radius:4px}
+main{margin:5vh auto;display:grid;grid-template-columns:1fr 320px;gap:5%;align-items:center}
+article{padding:6%;border-radius:12px;background:repeating-linear-gradient(92deg,#ad64200a 0 1px,transparent 2px 6px),linear-gradient(110deg,#e9b76f,#f7d595 47%,#dfa863);box-shadow:inset 0 0 0 2px #ae723644,0 5px #a76934,0 20px 38px #42210026}
+#grid{display:grid;grid-template:repeat(9,minmax(0,1fr)) / repeat(9,minmax(0,1fr));aspect-ratio:1;position:relative}
+#grid:before{content:'';position:absolute;inset:5.55555%;background:linear-gradient(#593916 1px,transparent 1px),linear-gradient(90deg,#593916 1px,transparent 1px);background-size:12.5% 12.5%;box-shadow:1px 1px #593916}
+button{color:inherit;cursor:pointer;border:1px solid #c4cbbe;background:transparent;padding:10px 15px;font:inherit;border-radius:9px;touch-action:manipulation}
+button:hover{background:#e2e7da}
+button:disabled{opacity:.4;cursor:default}
+header button{font-size:14px;padding:6px 9px}
+#grid button{position:relative;min-width:0;min-height:0;border:0;padding:0;background:none;display:grid;place-items:center}
+.star:before{content:'';position:absolute;background:#593916;border-radius:50%;width:14%;aspect-ratio:1}
+i{display:block;position:relative;width:92%;aspect-ratio:1;border-radius:50%;box-shadow:1px 3px 4px #48260466,inset -2px -2px 3px #0003}
+.b{background:radial-gradient(circle at 33% 23%,#666962,#242622 40%,#080907 80%)}
+.w{background:radial-gradient(circle at 33% 23%,white,#f8f6f0 45%,#bebbb4)}
+.last:after{content:'';position:absolute;inset:37%;border:2px solid #dc663f;border-radius:50%}
+.dead{opacity:.32}
+.drop{animation:drop .26s ease-out}
+.out{position:absolute;animation:out .35s forwards;pointer-events:none}
+@keyframes drop{from{transform:translateY(-25%) scale(1.16);opacity:0}65%{transform:scale(.92)}}
+@keyframes out{to{opacity:0;transform:translateY(-50%) scale(.3)}}
+@media(hover:hover){#grid.play button:empty:hover:after{content:'';width:88%;aspect-ratio:1;background:var(--ghost);border-radius:50%;opacity:.45}}
+aside{min-width:0}
+small,footer{font:13px monospace;letter-spacing:1px;color:#58685e}
+h1{font: bold 36px serif;margin:8px 0 18px}
+section{background:#fffdf6;border:1px solid #dfdfcf;padding:13px;border-radius:12px;margin:8px 0}
+section i{width:32px;margin-right:6px}
+section span{margin-left:auto;font-size:14px}
+.active{border-color:#38715a;background:#e3ecde}
+p{font-size:14px;min-height:3.3em}
+nav button{flex:1}
+#pass{background:#1f503f;color:white}
+nav+nav{margin-top:10px}
+footer{padding:18px 0;border-top:1px solid #cccec1}
+dialog{max-width:min(90%,420px);border:none;border-radius:16px;padding:25px;color:inherit}
+dialog::backdrop{background:#12271f77}
+@media(max-width:780px){main{display:block;max-width:520px;margin:20px auto}aside{margin-top:25px}h1{font-size:25px;margin:0}section{display:inline-flex;width:49%;gap:3px;padding:8px;font-size:14px}section i{width:21px}section span{font-size:12px}header{padding:12px 0}strong{font-size:18px}p{margin:4px 0;min-height:2.6em}footer{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+</style>
+<header><strong><em>弈</em> 九路圍棋</strong><div><button id="music">♫ 音樂 關</button> <button id="sound">音效 開</button></div></header>
+<main><article><div id="grid" aria-label="九路棋盤"></div></article>
+<aside><small id="count"></small><h1 id="turn" aria-live="polite"></h1>
+<section><i class="b"></i>黑棋<span></span></section>
+<section><i class="w"></i>白棋<span></span></section>
+<p id="msg" role="status"></p>
+<nav><button id="undo">↶ 悔棋</button><button id="pass">停一手</button></nav>
+<nav><button id="resign">認輸</button><button id="reset">重新開始</button></nav>
+</aside></main>
+<footer>1142942 FinalTerm · 9 × 9 <button onclick="document.querySelector('dialog').showModal()">遊戲規則</button></footer>
+<dialog><strong>九路圍棋</strong><p>同機雙人，黑先白後，點交叉點落子。上下左右相連的同色棋子共用相鄰空點（氣）。落子後先提走無氣的敵方棋串，再檢查己方是否有氣。禁止自殺與重現先前盤面（全局同形禁止）。紅圈代表最後一手。</p>
+<p>雙方連續停一手後，點棋串標記或取消死子。雙方同意後按「確認結算」，有爭議可繼續下。面積法計算活子與僅接觸己方的空地，公地不計，提子不另加分，白貼 7.5 點。</p><form method="dialog"><button>回到棋盤</button></form></dialog>
+<script>
+const near=i=>[i-9,i+9,i%9?i-1:-1,i%9<8?i+1:-1].filter(j=>j>=0&&j<81)
+function group(b,i){
+ const stones=new Set([i]),edge=new Set()
+ for(const j of stones)for(const k of near(j))
+   if(b[k]===b[i])stones.add(k);else edge.add(b[k])
+ return {stones,edge}
+}
+function move(s,i,history){
+ const b=s.b.slice(),c=s.c,removed=[]
+ if(b[i])return '此處已有棋子'
+ b[i]=c
+ for(const j of near(i))if(b[j]===3-c){
+   const {stones,edge}=group(b,j)
+   if(!edge.has(0))for(const k of stones){b[k]=0;removed.push(k)}
+ }
+ if(!group(b,i).edge.has(0))return '禁入點，落子後沒有氣'
+ if(history.some(h=>h.b.join('')===b.join('')))return '禁止重複盤面，請先在別處落子'
+ const cap=s.cap.slice()
+ cap[c]+=removed.length
+ return {b,c:3-c,cap,last:i,removed,passes:0}
+}
+function area(board,dead){
+ const b=board.map((v,i)=>dead.has(i)?0:v),pts=[0,0,7.5],seen=new Set()
+ b.forEach((v,i)=>{
+   if(v)pts[v]++
+   else if(!seen.has(i)){
+     const {stones,edge}=group(b,i)
+     for(const j of stones)seen.add(j)
+     if(edge.size===1)pts[[...edge][0]]+=stones.size
+   }
+ })
+ return pts
+}
+const el=id=>document.getElementById(id),grid=el('grid'),names=['','黑棋','白棋'],colors=['','b','w']
+let hist,dead,result,ctx,timer,fx=true,note=0
+function tone(f,d,a){
+ if(!window.AudioContext)return
+ ctx??=new AudioContext()
+ if(ctx.state==='suspended')ctx.resume()
+ const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime
+ o.frequency.value=f;o.connect(g);g.connect(ctx.destination)
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.008)
+ g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start();o.stop(t+d)
+}
+function melody(){
+ const n=note++%16
+ if(n%4===0)tone([146.83,110,130.81,98][n/4],2.4,.045)
+ tone([294,370,440,554,494,440,370,330,294,330,370,494,440,370,330,220][n],1.5,.04)
+}
+el('music').onclick=()=>{
+ if(timer){clearInterval(timer);timer=null}else{melody();timer=setInterval(melody,630)}
+ el('music').textContent='♫ 音樂 '+(timer?'開':'關')
+}
+el('sound').onclick=()=>{fx=!fx;el('sound').textContent='音效 '+(fx?'開':'關');if(fx)tone(600,.1,.14)}
+const state=()=>hist.at(-1)
+function start(){
+ hist=[{b:Array(81).fill(0),cap:[0,0,0],c:1,last:-1,passes:0}]
+ dead=new Set();result='';draw()
+}
+function play(i){
+ const s=state()
+ if(result)return
+ if(s.passes===2){
+   if(s.b[i])for(const j of group(s.b,i).stones)dead.has(j)?dead.delete(j):dead.add(j)
+   draw();return
+ }
+ const next=move(s,i,hist)
+ if(typeof next==='string'){el('msg').textContent=next;return}
+ hist.push(next);draw(true)
+ if(fx){tone(s.c===1?450:580,.095,.24);tone(950,.045,.1)
+ if(next.removed.length)setTimeout(()=>tone(230,.32,.14),95)}
+}
+for(let i=0;i<81;i++){
+ const cell=document.createElement('button')
+ if([20,24,40,56,60].includes(i))cell.className='star'
+ cell.onclick=()=>play(i);grid.append(cell)
+}
+function draw(anim=false){
+ const s=state(),sc=s.passes===2,pts=area(s.b,dead),over=!!result
+ grid.className=sc||over?'':'play'
+ grid.style.setProperty('--ghost',s.c===1?'black':'white')
+ s.b.forEach((v,i)=>{
+   const cell=grid.children[i]
+   cell.setAttribute('aria-label','ABCDEFGHJ'[i%9]+(9-Math.floor(i/9))+' '+(names[v]||'空點')+(dead.has(i)?' 死子':''))
+   cell.replaceChildren()
+   const gone=anim&&s.removed.includes(i)
+   if(!v&&!gone)return
+   const stone=document.createElement('i')
+   stone.className=colors[v||s.c]+(gone?' out':i===s.last&&!sc?' last'+(anim?' drop':''):'')+(dead.has(i)?' dead':'')
+   cell.append(stone)
+   if(gone)setTimeout(()=>stone.remove(),360)
+ })
+ el('count').textContent='同機對弈　/　第 '+(hist.length-1)+' 手'
+ el('turn').textContent=result||(sc?'確認死子':names[s.c]+'落子')
+ document.querySelectorAll('section').forEach((row,j)=>{
+   row.className=!over&&!sc&&j+1===s.c?'active':''
+   row.querySelector('span').textContent=sc?pts[j+1]+' 點':'提子 '+s.cap[j+1]
+ })
+ el('msg').textContent=over?'對局結束，可重新開始。':sc?'點棋串切換死子，雙方同意後結算。':s.passes?'對方已停一手，再停一手將進入計分。':s.removed?.length?'上一手提走 '+s.removed.length+' 子。':'點交叉點落子。白貼 7.5 點，雙方連續停一手後計分。'
+ el('undo').disabled=hist.length===1||over
+ el('undo').textContent=sc?'繼續下':'↶ 悔棋'
+ el('pass').textContent=sc?'確認結算':'停一手'
+ el('pass').disabled=el('resign').disabled=over
+ el('resign').disabled=sc||over
+}
+el('undo').onclick=()=>{hist.splice(-Math.max(1,state().passes));dead.clear();draw()}
+el('pass').onclick=()=>{
+ const s=state()
+ if(s.passes===2){
+   const [,a,b]=area(s.b,dead)
+   result=names[a>b?1:2]+'勝 '+Math.abs(a-b)+' 點'
+   if(fx)tone(660,.7,.13)
+ }else hist.push({...s,c:3-s.c,last:-1,passes:s.passes+1,removed:[]})
+ draw()
+}
+el('resign').onclick=()=>{if(confirm(names[state().c]+'確定認輸？')){result=names[3-state().c]+'勝（認輸）';draw()}}
+el('reset').onclick=()=>{if(result||hist.length===1||confirm('清除目前棋局並重新開始？'))start()}
+start()
+</script></html>
